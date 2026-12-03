@@ -1,7 +1,26 @@
-# MysticWoods
-2D mobile adventure game made with Unity
+# Mystic Woods
 
 2D platformer made with Unity 6000.6.2f1. Start from `Assets/Scenes/MainMenu.unity`. Gameplay runs in `SampleScene`.
+
+## Juice Pass (Assignment 13)
+
+| Event | Particles | Shader | Shake | Hit stop |
+| --- | --- | --- | --- | --- |
+| Boss hit | `HitFx` | flash | small | no |
+| Enemy / boss defeated | `HitFx` + `DeathFx` | flash, dissolve | medium / strong | 0.05 s / 0.08 s |
+| Player hurt | `HurtFx` | flash | medium | 0.05 s |
+| Game over | `DeathFx` | flash, dissolve | medium | after a fatal hit |
+| Coin pickup | `PickupFx` | no | no | no |
+| Jump and landing | `DustFx` | no | no | no |
+| Level completed | `WinFx` | no | no | no |
+
+Script map (`Assets/Scripts/Juice/`):
+
+- `MysticGame`, `WoodEnemy`, `PlayerMovement` → `Juice`: gameplay reports an event, `Juice` picks the effects.
+- `Juice` → particle prefabs, `SpriteFx` (shader values), `CameraShake` (on the Main Camera), `HitStop`.
+- `JuiceSwitch`: the **FX ON / FX OFF** button in the HUD turns all effects and the Global Volume off for the before/after video. `FpsCounter`: FPS on the screen, target 60.
+
+Assets are in `Assets/Juice/`: the Shader Graph `SpriteJuice` (`_FlashAmount`, `_Dissolve`), particle prefabs and the Volume Profile `JuiceVolume` (Bloom, Color Adjustments, Vignette).
 
 ## Sound Pass (Assignment 12)
 

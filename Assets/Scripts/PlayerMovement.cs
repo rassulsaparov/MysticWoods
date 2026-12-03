@@ -14,17 +14,34 @@ public class PlayerMovement : MonoBehaviour
     private bool isGrounded;
     private bool previousMobileJump;
 
+    // Shorter than this is a seam between two ground tiles, not a landing.
+    private const float MinAirTime = 0.2f;
+    private Collider2D body;
+    private float airTime;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        body = GetComponent<Collider2D>();
     }
 
     void Update()
     {
         if (Time.timeScale == 0f)
             return;
+
+        // Landing dust
+        if (!isGrounded)
+            airTime += Time.deltaTime;
+        else
+        {
+            if (airTime > MinAirTime)
+                Juice.Dust(Feet());
+
+            airTime = 0f;
+        }
 
         // Keyboard and mobile movement
         float move = Input.GetAxisRaw("Horizontal");
@@ -70,6 +87,7 @@ public class PlayerMovement : MonoBehaviour
 
             // Jump sound
             MysticAudio.Play(Sfx.Jump);
+            Juice.Dust(Feet());
         }
 
         previousMobileJump = MysticGame.MobileJump;
@@ -84,6 +102,12 @@ public class PlayerMovement : MonoBehaviour
                 !isGrounded && rb.linearVelocity.y < -0.1f
             );
         }
+    }
+
+    Vector3 Feet()
+    {
+        Bounds bounds = body.bounds;
+        return new Vector3(bounds.center.x, bounds.min.y, 0f);
     }
 
     void OnCollisionStay2D(Collision2D collision)

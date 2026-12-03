@@ -46,10 +46,13 @@ public abstract class WoodEnemy : MonoBehaviour
         if (hp == 0)
         {
             MysticAudio.Play(Sfx.EnemyDeath);
+            Juice.EnemyDeath(gameObject, false);
             MysticGame.Instance.AddScore(GameData.Instance.itemValues.enemyScore);
             gameObject.SetActive(false);
             Destroy(gameObject);
         }
+        else
+            Juice.EnemyHit(gameObject);
     }
 
     public static bool OnScreen(Camera camera, Vector3 position)

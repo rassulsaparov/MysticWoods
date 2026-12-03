@@ -67,6 +67,7 @@ public class MysticGame : MonoBehaviour
             );
         }
 
+        Juice.Prepare(player);
         BuildUI();
         int selected = SaveSystem.SelectedLevel;
         if (!SaveSystem.Data.unlockedLevels.Contains(selected))
@@ -330,6 +331,7 @@ public class MysticGame : MonoBehaviour
 
         WoodEnemy enemy = Instantiate(prefab, new Vector2(x, y), Quaternion.identity);
         enemy.SetPlayer(player.transform);
+        Juice.Prepare(enemy.gameObject);
         generated.Add(enemy.gameObject);
     }
 
@@ -382,6 +384,8 @@ public class MysticGame : MonoBehaviour
         player.transform.position =
             (Vector3)levelData.playerSpawn;
 
+        Juice.ResetSprite(player);
+
         SpriteRenderer sprite =
             player.GetComponent<SpriteRenderer>();
 
@@ -413,6 +417,7 @@ public class MysticGame : MonoBehaviour
             );
 
             ApplyMysticSprite(boss, "Boss");
+            Juice.Prepare(boss);
             MysticObject bossObject = boss.AddComponent<MysticObject>();
             bossObject.kind = "boss";
             bossObject.move = true;
@@ -509,6 +514,7 @@ public class MysticGame : MonoBehaviour
             score += data.itemValues.coinScore;
 
             MysticAudio.Play(Sfx.Pickup);
+            Juice.Pickup(obj.transform.position);
 
             Destroy(obj);
 
@@ -540,6 +546,7 @@ public class MysticGame : MonoBehaviour
             score += levelData.completionScore;
             SaveSystem.LevelCompleted(level, score);
             MysticAudio.Play(Sfx.Win);
+            Juice.Win(obj.transform.position);
 
             if (level < data.levels.Length)
                 LoadLevel(level + 1);
@@ -567,6 +574,8 @@ public class MysticGame : MonoBehaviour
         // The fatal hit is voiced by the lose sound in End().
         if (hp > 0)
             MysticAudio.Play(Sfx.Hit);
+
+        Juice.PlayerHurt(player, hp <= 0);
 
         invulnerableUntil = Time.time + data.playerStats.invulnerabilityTime;
 
@@ -753,9 +762,13 @@ public class MysticGame : MonoBehaviour
 
         UpdateStatus();
 
+        if (bossHP > 0)
+            Juice.EnemyHit(boss);
+
         if (bossHP <= 0)
         {
             MysticAudio.Play(Sfx.EnemyDeath);
+            Juice.EnemyDeath(boss, true);
             AddScore(data.itemValues.bossScore);
             boss.SetActive(false);
             generated.Remove(boss);
@@ -777,7 +790,11 @@ public class MysticGame : MonoBehaviour
 
         // Win is played when the exit is reached; every retry ending is a loss.
         if (retry)
+        {
             MysticAudio.Play(Sfx.Lose);
+            Juice.PlayerDeath(player);
+        }
+
         MobileMove = 0f;
         MobileJump = false;
         MobileFire = false;
@@ -803,6 +820,7 @@ public class MysticGame : MonoBehaviour
 
         overlay.GetComponent<Image>().color =
             new Color(0f, 0f, 0f, 0.82f);
+        Juice.FadeIn(overlay.GetComponent<Image>());
 
         MakeText(
             overlay.transform,
@@ -954,6 +972,10 @@ public class MysticGame : MonoBehaviour
         scaler.referenceResolution =
             new Vector2(1280f, 720f);
 
+        // Wide phones (20:9): keep the whole 1280x720 layout on the screen.
+        scaler.screenMatchMode =
+            CanvasScaler.ScreenMatchMode.Expand;
+
         status = MakeText(
             canvasGo.transform,
             "",
@@ -1017,6 +1039,41 @@ public class MysticGame : MonoBehaviour
 
         fire.AddComponent<MysticHoldButton>()
             .fire = true;
+
+        BuildJuiceTools(canvasGo.transform);
+    }
+
+    // FPS counter and the effects switch for the before/after comparison.
+    void BuildJuiceTools(Transform canvas)
+    {
+        Text fps = MakeText(
+            canvas,
+            "",
+            20,
+            new Vector2(-560f, 265f),
+            new Vector2(130f, 35f)
+        );
+
+        fps.gameObject.AddComponent<FpsCounter>();
+
+        JuiceSwitch effects = FindAnyObjectByType<JuiceSwitch>();
+        if (effects == null)
+            return;
+
+        Text label = null;
+        GameObject toggle = MakeButton(
+            canvas,
+            JuiceSwitch.On ? "FX ON" : "FX OFF",
+            new Vector2(-560f, 220f),
+            new Vector2(110f, 45f),
+            () =>
+            {
+                effects.Toggle();
+                label.text = JuiceSwitch.On ? "FX ON" : "FX OFF";
+            }
+        );
+
+        label = toggle.GetComponentInChildren<Text>();
     }
 }
 
